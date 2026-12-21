@@ -10,7 +10,9 @@ run_installer_tests <- function() {
   dir.create(home)
   original <- .skill_source(project)
   attribution_files <- c("LICENSE", "CITATION.cff")
-  stopifnot(all(attribution_files %in% original$files))
+  stopifnot(all(attribution_files %in% original$files),
+            file.exists(file.path(project, "scripts/install-skill.sh")),
+            !"scripts/install-skill.sh" %in% original$files)
   canonical_digest <- tools::md5sum(file.path(project, original$files))
   previous_dist <- list.files(file.path(project, "dist"), recursive = TRUE)
 
@@ -30,7 +32,8 @@ run_installer_tests <- function() {
     stopifnot(all(file.exists(file.path(target, attribution_files))),
               identical(unname(tools::md5sum(file.path(project, attribution_files))),
                         unname(tools::md5sum(file.path(target, attribution_files)))))
-    stopifnot(!dir.exists(file.path(target, "R")),
+    stopifnot(!file.exists(file.path(target, "scripts/install-skill.sh")),
+              !dir.exists(file.path(target, "R")),
               !dir.exists(file.path(target, "tests/development")),
               !file.exists(file.path(target, "plain-language.Rproj")))
   }

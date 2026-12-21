@@ -52,17 +52,22 @@
 
   directories <- c("agents", "assets", "citation", "docs", "examples",
                    "references", "scripts", "tests")
-  files <- c("SKILL.md", "README.md", "R-PORT-STATUS.md")
+  # Ship the software license and preferred citation with every host variant.
+  files <- c("SKILL.md", "README.md", "R-PORT-STATUS.md", "LICENSE", "CITATION.cff")
   for (directory in directories) {
     folder <- file.path(root, directory)
     if (!dir.exists(folder)) stop("Missing skill directory: ", folder, call. = FALSE)
     entries <- list.files(folder, recursive = TRUE, all.files = FALSE)
     if (length(entries)) files <- c(files, file.path(directory, entries))
   }
+  # The terminal installer is a source-project tool, just like R/install_skill.R.
+  files <- setdiff(files, "scripts/install-skill.sh")
   files <- sort(files[!grepl("(^|/)__pycache__(/|$)|\\.(pyc|pyo)$|^tests/development/", files)])
   paths <- file.path(root, files)
-  if (any(!file.exists(paths)) || !"agents/openai.yaml" %in% files) {
-    stop("The skill source is incomplete.", call. = FALSE)
+  missing <- files[!file.exists(paths) | dir.exists(paths)]
+  if (!"agents/openai.yaml" %in% files) missing <- c(missing, "agents/openai.yaml")
+  if (length(missing)) {
+    stop("Missing skill files: ", paste(missing, collapse = ", "), call. = FALSE)
   }
   # Avoid collecting symlinked files outside the project.
   resolved <- normalizePath(paths, winslash = "/", mustWork = TRUE)
@@ -148,6 +153,7 @@
 }
 
 # Install an individual agent's skill or install it for both agents.
+# The shared file manifest includes LICENSE and CITATION.cff.
 # Run from the source project in RStudio. The home argument supports a test home.
 install_skill <- function(llm = c("claude", "codex"), project = ".", home = "~") {
   hosts <- .skill_hosts()
@@ -196,6 +202,7 @@ install_skill <- function(llm = c("claude", "codex"), project = ".", home = "~")
 }
 
 # Build optional ZIP distributions for sharing. Local installation needs no ZIPs.
+# Archives include the same LICENSE and CITATION.cff as a direct installation.
 build_skill <- function(llm = c("claude", "codex"), project = ".",
                         output_dir = file.path(project, "dist")) {
   hosts <- .skill_hosts()

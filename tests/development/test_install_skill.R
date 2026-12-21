@@ -9,6 +9,8 @@ run_installer_tests <- function() {
   home <- file.path(sandbox, "test home")
   dir.create(home)
   original <- .skill_source(project)
+  attribution_files <- c("LICENSE", "CITATION.cff")
+  stopifnot(all(attribution_files %in% original$files))
   canonical_digest <- tools::md5sum(file.path(project, original$files))
   previous_dist <- list.files(file.path(project, "dist"), recursive = TRUE)
 
@@ -25,6 +27,9 @@ run_installer_tests <- function() {
   stopifnot(file.exists(file.path(installed[["codex"]], "agents/openai.yaml")),
             !dir.exists(file.path(installed[["claude"]], "agents")))
   for (target in installed) {
+    stopifnot(all(file.exists(file.path(target, attribution_files))),
+              identical(unname(tools::md5sum(file.path(project, attribution_files))),
+                        unname(tools::md5sum(file.path(target, attribution_files)))))
     stopifnot(!dir.exists(file.path(target, "R")),
               !dir.exists(file.path(target, "tests/development")),
               !file.exists(file.path(target, "plain-language.Rproj")))
@@ -57,7 +62,7 @@ run_installer_tests <- function() {
       utils::unzip(archives[[agent]], exdir = unpacked)
       actual <- list.files(file.path(unpacked, "plain-language"), recursive = TRUE)
       expected <- list.files(installed[[agent]], recursive = TRUE)
-      stopifnot(identical(actual, expected),
+      stopifnot(all(attribution_files %in% actual), identical(actual, expected),
                 identical(unname(tools::md5sum(file.path(unpacked, "plain-language", actual))),
                           unname(tools::md5sum(file.path(installed[[agent]], expected)))))
     }

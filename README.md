@@ -2,64 +2,134 @@
 
 Version 0.2.0-alpha.2 · Portable Agent Skill and local editorial reviewer
 
-A human-in-the-loop developmental editing workflow for Markdown. Use it explicitly to write, review (or revise), assess, compare, or explain content. The author decides what changes. Start with [SKILL.md](SKILL.md) for instructions, and [references/review-protocol.md](references/review-protocol.md) for the review format.
+Developed by Erwin Lares and released under the [MIT License](LICENSE).
+
+Plain Language helps authors write and review documents with their readers in mind. It combines an AI agent's editorial judgment, established plain-language principles, an R-first computational backend with Python fallback, Git, and a local HTML review interface. The author makes the final editorial decisions.
+
+The skill supports writing, review, assessment, comparison, and explanation. It uses Markdown instructions and the open [Agent Skills format](https://agentskills.io/specification). See [SKILL.md](SKILL.md) for the editorial workflow and [references/review-protocol.md](references/review-protocol.md) for the review format.
 
 ## Install and invoke
 
-The canonical folder uses the Agent Skills standard. No vendor API or network connection is needed by the local reviewer. Installation and invocation depend on the host; an identical slash command is not guaranteed.
+### Install from the RStudio source project
 
-| Host | Setup | Explicit invocation |
+Open `plain-language.Rproj` in RStudio. Run the following in the R console to load the installation and release functions from the development project.
+
+```r
+source("R/install_skill.R")
+```
+
+Choose the installation that corresponds to your agent.
+
+```r
+install_skill("codex")
+install_skill("claude")
+install_skill(c("claude", "codex"))
+```
+
+The installer uses base R and copies the shared skill files with the appropriate host configuration. Previous installed copies are backed up outside the agent's skill-discovery directory. Run the installer again after editing the source project to update your installed skill. Launch a new agent session after installation.
+
+| Agent | Installed skill location | Explicit invocation |
 |---|---|---|
-| Codex | Copy the entire `plain-language/` directory into `.agents/skills/` in a project or `~/.agents/skills/` for user scope. | `$plain-language` or select from `/skills`. |
-| Claude Code | Copy into `.claude/skills/` in a project or `~/.claude/skills/` for user scope. For strict manual activation, use the Claude Code variant described below. | `/plain-language` |
-| Claude.ai | Where custom Skills are available, upload the canonical ZIP through the Skills interface. | Explicitly ask to use plain-language. |
-| ChatGPT | Where native Skills are available, Plugins → Skills → Add → Upload from your computer. Otherwise provide `SKILL.md` and the relevant Markdown reference files as context and explicitly request the workflow. | Explicitly ask to use plain-language; host syntax may vary. |
-| Other agents | Install the folder using the host's Agent Skills mechanism, or provide `SKILL.md` and the relevant references as context. | Explicitly ask to use plain-language. |
+| Codex | `~/.agents/skills/plain-language/` | `$plain-language` |
+| Claude Code | `~/.claude/skills/plain-language/` | `/plain-language` |
 
-OpenAI's current Help Center lists native ChatGPT Skills for eligible Business, Enterprise, Healthcare, and Edu users; do not assume access on other plans. Codex availability is separate. Claude availability also depends on plan, settings, and surface. See [sources](citation/sources.md) for vendor documentation. No live installation has been tested in this release.
+### Install from a release archive
 
-The canonical skill's description and body require explicit invocation. `agents/openai.yaml` additionally requests no implicit invocation in supporting OpenAI hosts. For Claude Code, add `disable-model-invocation: true` to the YAML front matter of the installed `SKILL.md` (or use the distributed Claude Code variant). This is a host-specific extension, not a required field of the portable standard. Other hosts may still select the skill implicitly; the instruction requires the agent to refrain from running it without an explicit request. Host-level enforcement cannot be guaranteed everywhere.
+On macOS or Linux, extract the appropriate ZIP archive into the discovery directory for your agent. Each archive contains the top-level `plain-language/` directory, including the license and preferred citation.
+
+| Agent | Archive for alpha.2 | Extract into |
+|---|---|---|
+| Codex | `plain-language-0.2.0-alpha.2.zip` | `~/.agents/skills/` |
+| Claude Code | `plain-language-claude-code-0.2.0-alpha.2.zip` | `~/.claude/skills/` |
+
+If you maintain the RStudio project and want to share a versioned release, use the following R command after sourcing `R/install_skill.R`.
+
+```r
+build_skill(c("claude", "codex"))
+```
+
+The archives are written to `dist/` by default. Direct installation with `install_skill()` prepares the selected host's skill without creating an archive. Both functions use the same source files and staging logic.
+
+### Other Agent Skills clients
+
+| Host | Setup and invocation |
+|---|---|
+| Claude.ai | Where custom Skills are available, upload the canonical ZIP through the Skills interface and explicitly ask to use Plain Language. |
+| ChatGPT | Where native Skills are available, use the Skills upload interface. Otherwise provide `SKILL.md` and the relevant Markdown references as context and explicitly request the workflow. |
+| Other agents | Use the host's Agent Skills installation mechanism or provide the editorial instructions and relevant references as context. |
+
+Host capabilities and access vary. See [technical references](citation/sources.md) for the vendor documentation. The full local HTML workflow requires an agent capable of reading and writing files and running the bundled scripts. Native installation and invocation across hosts have yet to be validated in this alpha release.
+
+Plain Language requires an explicit request to activate. The Codex installation includes `agents/openai.yaml`, which requests manual invocation. The Claude Code variant adds `disable-model-invocation: true` to its copy of `SKILL.md`. Both use the same editorial instructions and scripts.
 
 ## Review a document
 
-Open the project in your agent and invoke the installed skill. For Codex:
+Open the project containing your Markdown document in your agent and invoke the installed skill. Use this command in Codex.
 
 ```text
 $plain-language review proposal.md
-$plain-language review proposal.md --python
 ```
 
-For Claude Code:
+Use this command in Claude Code.
 
 ```text
 /plain-language review proposal.md
-/plain-language review proposal --python
 ```
 
-`review` is the main revision mode. `revise` remains an alias. The agent accepts an exact path or an unambiguous Markdown filename without its extension. It asks about the intended audience and establishes the purpose, then proposes edits and generates the HTML review. The author approves changes individually.
+The agent asks about the intended audience and establishes the purpose. It proposes edits, explains its reasoning, and generates an HTML review when the necessary tools are available. Open the original and suggested passages side by side, then accept, reject, defer, or edit individual suggestions. The original document is preserved. Use Full document in the interface to see surrounding context or focus on the changed passages.
 
-R is the preferred backend. The skill selects Python automatically if the R runtime or its dependencies are unavailable. `--python` and `--r` explicitly select a backend. Both flags are supported by the skill; the agent handles them as invocation arguments. The backend and any fallback reason are reported.
+### Select the review backend
 
-Install R dependencies once in your R environment if needed:
+R is the preferred backend. The launcher checks its required dependencies and automatically selects Python when R is unavailable. An explicit `--r` or `--python` selects the corresponding backend. The agent reports the selected runtime and any fallback reason.
+
+Install the R dependencies in your R environment if needed.
 
 ```r
 install.packages(c("jsonlite", "digest", "stringi", "processx"))
 ```
 
-Python 3.9+ requires no external packages. Git is optional for patches. The HTML reviewer requires a modern browser. R execution and cross-backend equivalence have yet to be validated; see [validation status](R-PORT-STATUS.md) and [backend guidance](references/r-backend.md).
+Python 3.9 or newer provides the fallback using its standard library. Git is optional and enables patch generation. The HTML reviewer requires a modern browser.
+
+This Codex command selects Python explicitly.
+
+```text
+$plain-language review proposal.md --python
+```
+
+This Claude Code command selects R explicitly.
+
+```text
+/plain-language review proposal --r
+```
+
+The agent accepts an exact path or an unambiguous Markdown filename without its extension. See [backend guidance](references/r-backend.md) for dependency checks and direct commands.
+
+### Try the five modes
+
+| Mode | Example in Codex | Purpose |
+|---|---|---|
+| Write | `$plain-language write a workshop invitation` | Draft new content from a brief and audience. |
+| Review | `$plain-language review proposal.md` | Suggest developmental edits and prepare an interactive review. `revise` is an alias. |
+| Assess | `$plain-language assess README.md for new researchers` | Identify strengths, issues and priorities. |
+| Compare | `$plain-language compare draft-old.md and draft-new.md` | Evaluate versions against audience and purpose. |
+| Explain | `$plain-language explain the eligibility section in proposal.md` | Explain an editorial difficulty and possible remedies. |
+
+Replace `$plain-language` with `/plain-language` in Claude Code. See the [documentation index](docs/README.md) for additional guidance.
 
 ## Try the reviewer directly
 
-From the installed skill directory on macOS/Linux, run:
+The bundled proposals let you try the HTML interface independently of an LLM. From the skill directory on macOS or Linux, run the following commands.
 
 ```sh
 sh scripts/run-backend.sh review --check-deps
-sh scripts/run-backend.sh review build examples/original.md examples/proposals.json --out demo-review --patch-path docs/research-platform.md
+sh scripts/run-backend.sh review build examples/original.md \
+  examples/proposals.json --out demo-review \
+  --patch-path docs/research-platform.md
 ```
 
-To force Python, use `sh scripts/run-backend.sh --python review build ...` with the same arguments and a new output directory. The launcher chooses the runtime before invoking the operation and forwards its exit status. The agent handles these commands during normal skill invocation.
+To force Python, use `sh scripts/run-backend.sh --python review build ...` with the same arguments and a new output directory. The launcher selects the runtime and forwards its exit status. The agent runs these commands during normal skill invocation.
 
-Open `demo-review/review.html` locally. Accept, reject, defer, or edit each suggestion. Save decisions to JSON and export reviewed Markdown. If the original review used R, you can also verify the source and create a Git patch with:
+Open `demo-review/review.html` in a browser. Accept, reject, defer or edit the suggestions. Save your decisions to JSON and export reviewed Markdown. If the original review used R, verify the source and create an approved Git patch with the following command.
 
 ```sh
 sh scripts/run-backend.sh --r review apply examples/original.md demo-review/review.json \
@@ -67,30 +137,56 @@ sh scripts/run-backend.sh --r review apply examples/original.md demo-review/revi
   --output demo-review/reviewed.md --patch demo-review/approved.patch
 ```
 
-Use `--python` instead if the review used Python. Adjust the decisions path to the downloaded file. The output path must be new. To use your own Markdown, ask an LLM to create the proposals JSON according to the review protocol, then run `build`. The scripts do not call an LLM or generate editorial suggestions themselves.
+Use `--python` if Python generated the review. Adjust the decisions filename to the downloaded file and use a new output path. To review your own Markdown through the CLI, ask an LLM to create proposals JSON using the [review protocol](references/review-protocol.md), then run `build`. The scripts perform review mechanics locally.
 
-Optional diagnostics:
+The following command calculates optional readability diagnostics.
 
 ```sh
 sh scripts/run-backend.sh readability examples/original.md demo-review/suggested.md --language en
 ```
 
-English formulas are approximate; for other languages they are disabled. Counts are also heuristic. No metric is an acceptance threshold. For a host without a POSIX shell, [backend guidance](references/r-backend.md) provides direct commands.
+English readability formulas and text counts are approximate diagnostics. They do not determine whether a document is acceptable to its audience. For a host without a POSIX shell, [backend guidance](references/r-backend.md) provides direct commands.
 
-## Documentation and citations
+## Examine and develop the skill
 
-See the [documentation index](docs/README.md) and [citation directory](citation/sources.md) for the editorial sources, the bibliography, technical references, and the related-work survey.
+The editorial instructions are available as Markdown. Start with [SKILL.md](SKILL.md), [principles.md](references/principles.md), [editorial-rules.md](references/editorial-rules.md), and [assessment-rubric.md](references/assessment-rubric.md). You can adapt the rules to your discipline or audience, test the changes on representative documents, and keep your modifications under version control.
 
-## Test
+The RStudio source project contains `R/install_skill.R` for direct installation and ZIP generation. The computational backends are in `scripts/`, the review interface and JSON schemas are in `assets/`, and the editorial references are in `references/`. The [documentation index](docs/README.md) and [citation directory](citation/sources.md) describe the workflow and its intellectual sources. Developers can consult `DEVELOPMENT.md` in the source project for setup and testing instructions.
+
+When preparing a new release, update `metadata.version` in `SKILL.md`, the version in `CITATION.cff`, and the version references in the documentation. The release builder uses the skill metadata to name the archives. Both `install_skill()` and `build_skill()` include the original `LICENSE` and `CITATION.cff` files in every host variant.
+
+## Test and validation status
+
+From the project root, run:
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-The backend selector tests exercise runtime selection, explicit flags, argument forwarding, and failure handling. The R interoperability suite is included in discovery and skips if R or its dependencies are missing. To require it, run `python3 tests/test_r_compat.py` directly; missing R or dependencies causes a nonzero exit. The original Python unit suite uses only the standard library and skips Git-specific checks if Git is missing. `tests/browser_smoke.py` is an optional integration check requiring Playwright and Chromium. `tests/editorial-cases.md` defines behavioral cases for manual LLM evaluations; those cases are not automated or claimed to pass on every host.
+The selector tests exercise runtime selection, explicit flags, argument forwarding and failure handling. The R interoperability suite skips during discovery when R or required packages are unavailable. To verify it explicitly, run `python3 tests/test_r_compat.py`. The Python regression suite uses the standard library and skips Git-specific checks when Git is unavailable. `tests/browser_smoke.py` provides an optional integration check requiring Playwright and Chromium. `tests/editorial-cases.md` contains cases for evaluating editorial behavior with an LLM.
+
+From the development project, run the R installation and archive-generation tests with:
+
+```sh
+Rscript --vanilla tests/development/test_install_skill.R
+```
+
+These tests use a temporary home and check both host variants, previous-installation backups, and preservation of the license and citation files in installations and ZIP archives. All 17 executable Python and backend-selection tests have passed. The R review engine, R installer, release builder and cross-backend interoperability need runtime validation. See [R-PORT-STATUS.md](R-PORT-STATUS.md) for the review-backend validation status.
+
+## Cite this project
+
+If you use Plain Language in research, teaching, professional work or another project, please acknowledge its origin and cite the software.
+
+> Lares, E. (2026). *Plain Language* (Version 0.2.0-alpha.2) [Computer software].
+
+The machine-readable [CITATION.cff](CITATION.cff) provides the preferred citation for this release. The [citation directory](citation/sources.md) identifies the editorial and technical resources that informed the skill.
+
+## License
+
+Plain Language is distributed under the [MIT License](LICENSE). You may use, adapt and redistribute it under those terms. Copies or substantial portions of the software must retain the copyright and permission notices.
 
 ## Limitations and privacy
 
-The standalone reviewer is not a native editor plugin. It uses raw Markdown, not rendered preview, and applies independent, nonoverlapping proposals. Complex dependent changes must be grouped. Browser export uses the embedded snapshot; the CLI verifies the current source before creating a reviewed copy. The reviewer does not write directly to the source, generate a Git patch in the browser, or synchronize with a remote service. Save decisions before closing. The interface is in English; document content and editorial reasoning may be multilingual. The skill itself is multilingual, not a translation tool.
+The standalone reviewer displays raw Markdown and applies independent, nonoverlapping proposals. Interdependent edits should be grouped. Browser export uses the embedded source snapshot. The CLI verifies that the source still matches before creating a reviewed copy. Save decisions before closing the review. The interface is currently in English and supports multilingual documents and editorial reasoning.
 
-Review artifacts contain source text and author comments. Keep them private as appropriate. This package contains no API keys or external service calls. The LLM host's data handling is separate. See [source attribution](citation/sources.md) for the supplied materials and design extensions.
+Review artifacts contain the source text and author comments. Handle them according to the document's privacy needs. The local scripts and reviewer make no external service calls. The choice of LLM host determines the data handling of editorial processing. See [source attribution](citation/sources.md) for the materials and design choices that informed the skill.

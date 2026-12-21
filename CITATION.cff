@@ -1,0 +1,10 @@
+cff-version: "1.2.0"
+message: "If you use Plain Language in your research, teaching, or professional work, please cite this software."
+type: software
+title: "Plain Language"
+authors:
+  - family-names: Lares
+    given-names: Erwin
+version: "0.2.0-alpha.2"
+date-released: "2026-12-21"
+license: MIT

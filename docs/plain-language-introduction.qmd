@@ -6,6 +6,7 @@ date: "December 2026"
 lang: en
 format:
   html:
+    css: ../assets/plain-language-theme.css
     toc: true
     toc-depth: 2
     embed-resources: true

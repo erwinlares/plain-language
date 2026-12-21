@@ -10,7 +10,7 @@ The skill supports writing, review, assessment, comparison, and explanation. It 
 
 ## Install and invoke
 
-### Install from the RStudio source project
+### Install from the source project
 
 Open `plain-language.Rproj` in RStudio. Run the following in the R console to load the installation and release functions from the development project.
 
@@ -25,6 +25,18 @@ install_skill("codex")
 install_skill("claude")
 install_skill(c("claude", "codex"))
 ```
+
+Choose one of these installation calls. Calling `install_skill()` without arguments installs both host variants.
+
+You can also install from the project root in a terminal using the shell wrapper. It calls the same R installer.
+
+```sh
+sh scripts/install-skill.sh codex
+sh scripts/install-skill.sh claude
+sh scripts/install-skill.sh both
+```
+
+Running `sh scripts/install-skill.sh` without an argument installs both. The wrapper requires `Rscript` on your PATH.
 
 The installer uses base R and copies the shared skill files with the appropriate host configuration. Previous installed copies are backed up outside the agent's skill-discovery directory. Run the installer again after editing the source project to update your installed skill. Launch a new agent session after installation.
 
@@ -48,7 +60,7 @@ If you maintain the RStudio project and want to share a versioned release, use t
 build_skill(c("claude", "codex"))
 ```
 
-The archives are written to `dist/` by default. Direct installation with `install_skill()` prepares the selected host's skill without creating an archive. Both functions use the same source files and staging logic.
+The release builder uses the system's `zip` command and writes archives to `dist/` by default. Set `output_dir` to choose another destination. The direct installer and the archive builder use the same source files and staging logic. `dist/` holds distributable archives. Agents discover installed skills in the directories listed above.
 
 ### Other Agent Skills clients
 
@@ -86,6 +98,13 @@ Install the R dependencies in your R environment if needed.
 
 ```r
 install.packages(c("jsonlite", "digest", "stringi", "processx"))
+```
+
+The development project includes a `renv.lock` file and activates `renv` through `.Rprofile`. Open the RStudio source project and run `renv::restore()` to restore its recorded R dependencies. The installed skill's backend launcher uses `Rscript --vanilla`, which skips that project activation. Make the required packages available to the R runtime your agent uses. If needed, use `renv::paths$library()` in RStudio to identify the project library and export its absolute path as `R_LIBS` in the terminal before launching the agent. Check R availability before your first review.
+
+```sh
+sh scripts/run-backend.sh --r review --check-deps
+sh scripts/run-backend.sh --r readability --check-deps
 ```
 
 Python 3.9 or newer provides the fallback using its standard library. Git is optional and enables patch generation. The HTML reviewer requires a modern browser.
@@ -151,7 +170,7 @@ English readability formulas and text counts are approximate diagnostics. They d
 
 The editorial instructions are available as Markdown. Start with [SKILL.md](SKILL.md), [principles.md](references/principles.md), [editorial-rules.md](references/editorial-rules.md), and [assessment-rubric.md](references/assessment-rubric.md). You can adapt the rules to your discipline or audience, test the changes on representative documents, and keep your modifications under version control.
 
-The RStudio source project contains `R/install_skill.R` for direct installation and ZIP generation. The computational backends are in `scripts/`, the review interface and JSON schemas are in `assets/`, and the editorial references are in `references/`. The [documentation index](docs/README.md) and [citation directory](citation/sources.md) describe the workflow and its intellectual sources. Developers can consult `DEVELOPMENT.md` in the source project for setup and testing instructions.
+The RStudio source project contains `R/install_skill.R` for direct installation and ZIP generation. The terminal wrapper is `scripts/install-skill.sh`. Both installation tools stay in the development project. The computational backends and the R-first launcher are in `scripts/`, the review interface and JSON schemas are in `assets/`, and the editorial references are in `references/`. The installed packages include the shared runtime files, documentation, references, license, and citation metadata. The [documentation index](docs/README.md) links to the campus introduction and instructions for rendering its Quarto source. The [citation directory](citation/sources.md) records the intellectual sources. Developers can consult `DEVELOPMENT.md` in the source project for setup and testing instructions.
 
 When preparing a new release, update `metadata.version` in `SKILL.md`, the version in `CITATION.cff`, and the version references in the documentation. The release builder uses the skill metadata to name the archives. Both `install_skill()` and `build_skill()` include the original `LICENSE` and `CITATION.cff` files in every host variant.
 
@@ -171,7 +190,7 @@ From the development project, run the R installation and archive-generation test
 Rscript --vanilla tests/development/test_install_skill.R
 ```
 
-These tests use a temporary home and check both host variants, previous-installation backups, and preservation of the license and citation files in installations and ZIP archives. All 17 executable Python and backend-selection tests have passed. The R review engine, R installer, release builder and cross-backend interoperability need runtime validation. See [R-PORT-STATUS.md](R-PORT-STATUS.md) for the review-backend validation status.
+These tests use a temporary home and check both host variants, previous-installation backups, preservation of the license and citation files in installations and ZIP archives, and exclusion of the development-only shell installer. The shell wrapper has passed 11 argument-handling checks with a simulated Rscript. All 17 executable Python and backend-selection tests have passed. The R review engine, R installer, release builder and cross-backend interoperability need runtime validation. See [R-PORT-STATUS.md](R-PORT-STATUS.md) for the review-backend validation status.
 
 ## Cite this project
 

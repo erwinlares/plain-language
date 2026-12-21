@@ -12,7 +12,13 @@ The project uses ordinary R scripts. You can open and edit them in RStudio and r
 
 ## Set up local development
 
-In the RStudio R console, install the dependencies if needed.
+The source project includes a `renv.lock` file with the recorded R package versions and `.Rprofile` activates `renv`. Open the project in RStudio and restore the development environment when needed.
+
+```r
+renv::restore()
+```
+
+For an R environment outside the project, install the backend dependencies in the library visible to that runtime.
 
 ```r
 install.packages(c("jsonlite", "digest", "stringi", "processx"))
@@ -20,7 +26,7 @@ install.packages(c("jsonlite", "digest", "stringi", "processx"))
 
 The installer and release builder use R. Direct installation requires only base R. ZIP distribution also requires the operating system's `zip` command. Python 3.9 or newer is used for the fallback backend and existing automated tests, with no third-party Python packages needed for those operations. Git provides patches and version history. The optional browser smoke test also requires Playwright and Chromium.
 
-If you use `renv`, create and maintain your lockfile after validating the R package versions on your machine. The current backend launcher invokes R with `--vanilla`, so it skips automatic `.Rprofile` activation of renv. For CLI tests, make the required packages visible to `Rscript --vanilla` (for example, through the external `R_LIBS` environment variable pointing to your project library). Verify this with the R preflight below. No lockfile is supplied because the R package versions have yet to be validated together in this release.
+The current backend launcher invokes R with `--vanilla`, which skips automatic `.Rprofile` activation of `renv`. The development lockfile records the project environment. The installed skill uses the R installation and libraries available to the invoking agent. For command-line tests, obtain the project library path from `renv::paths$library()` in RStudio and, if needed, export that absolute path as `R_LIBS` in the terminal that runs the agent. Verify access to the packages with the R preflight below. A lockfile records dependencies, while successful R runtime and interoperability tests establish compatibility.
 
 ## Test both backends
 
@@ -71,7 +77,15 @@ install_skill(c("claude", "codex"))
 
 Choose the invocation that matches your intended installation. Calling `install_skill()` with no argument selects both Codex and Claude Code. The `llm` argument identifies the agent host. The project defaults to the current working directory. You can supply a different source project and a temporary home directory using `project` and `home`, for example when testing.
 
-The function installs a copy of the shared skill directly at the appropriate path.
+You can also invoke the same installer from a terminal in the project root.
+
+```sh
+sh scripts/install-skill.sh codex
+sh scripts/install-skill.sh claude
+sh scripts/install-skill.sh both
+```
+
+Omit the argument to install both. The wrapper resolves the project's root from its location in `scripts/` and runs `Rscript --vanilla` with the selected agent names. It installs a copy of the shared skill directly at the appropriate path.
 
 | Agent | Destination |
 |---|---|
@@ -99,9 +113,9 @@ The `output_dir` argument defaults to `file.path(project, "dist")`. The builder 
 - `dist/plain-language-0.2.0-alpha.2.zip`
 - `dist/plain-language-claude-code-0.2.0-alpha.2.zip`
 
-Both archives contain a top-level `plain-language/` directory with the same resources and the appropriate host-specific settings. The direct installer and archive builder share the staging implementation. The payload contains the canonical skill files from `agents/`, `assets/`, `citation/`, `docs/`, `examples/`, `references/`, `scripts/`, and the runtime tests in `tests/`. The source-project R installer, RStudio settings, development tests, Git metadata, caches and generated releases stay in the development repository. `utils::zip()` uses the system's zip command to create archives.
+Both archives contain a top-level `plain-language/` directory with the same resources and the appropriate host-specific settings. The direct installer and archive builder share the staging implementation. The payload contains the canonical skill files from `agents/`, `assets/`, `citation/`, `docs/`, `examples/`, `references/`, `scripts/`, and the runtime tests in `tests/`. The payload also includes `LICENSE` and `CITATION.cff`. The source-project R installer, `scripts/install-skill.sh`, RStudio and renv project settings, development tests, Git metadata, caches and generated releases stay in the development repository. `utils::zip()` uses the system's zip command to create archives.
 
-Update the quoted `metadata.version` in `SKILL.md` when preparing a new release, and update the version references in documentation. The builder derives archive names from that metadata. Generated archives can be rebuilt in the same output directory. The earlier alpha.2 release archives remain available separately. The current development snapshot includes the campus introduction and the new R-based development workflow.
+Update the quoted `metadata.version` in `SKILL.md`, the version and release date in `CITATION.cff`, and the version references in documentation when preparing a new release. The builder derives archive names from that metadata. Generated archives can be rebuilt in the same output directory. The earlier alpha.2 release archives remain available separately. The current development snapshot includes the campus introduction and the new R-based development workflow.
 
 ## Test installation and distribution
 
@@ -111,7 +125,7 @@ Run the following in the RStudio Terminal, from the source project root.
 Rscript --vanilla tests/development/test_install_skill.R
 ```
 
-This exercises host selection, direct installation into a temporary home directory, configuration differences, preservation of the original installation during an update, equality of distributed source files, and archive generation when the zip command is available. Your real installed skills are outside the test directory. The installation and packaging tests are prepared for execution on a machine with R. R execution remains pending in the environment where this development snapshot was prepared.
+This exercises host selection, direct installation into a temporary home directory, configuration differences, preservation of the original installation during an update, equality of distributed source files, preservation of the license and citation files, exclusion of the development-only shell installer, and archive generation when the zip command is available. Your real installed skills are outside the test directory. The installation and packaging tests are prepared for execution on a machine with R. R execution remains pending in the environment where this development snapshot was prepared.
 
 ## Version control
 

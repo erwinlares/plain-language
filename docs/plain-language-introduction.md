@@ -59,7 +59,7 @@ The review follows five steps.
 
 For example, the review might suggest changing “Researchers are required to submit an account request” to “Researchers must submit an account request.” The obligation stays clear, and the author can see and evaluate the reason for the edit.
 
-![The Plain Language review interface shows an original passage on the left and a shorter suggested passage on the right, with word highlights, a reason for the revision, progress counts, and controls for accepting, rejecting, deferring, and editing the proposal.](plain-language-revise.png)
+![The Plain Language review interface shows an original passage on the left and a shorter suggested passage on the right, with word highlights, a reason for the revision, progress counts, and controls for accepting, rejecting, deferring, and editing the proposal.](../assets/plain-language-revise.png)
 
 *The four-change research platform demonstration. This screenshot is from the earlier reviewer, whose HTML template is unchanged in alpha.2. Turn off Full document to focus on the changed passages, or turn it on to see their surrounding context.*
 
@@ -75,11 +75,11 @@ This design reduces the amount of mechanical work assigned to the LLM and may re
 
 The local reviewer and computational scripts do not call an external AI service. The choice of AI agent and model determines where the editorial processing occurs, so use an appropriate campus-approved environment for the material being reviewed.
 
-**Current status.** This is version `0.2.0-alpha.2`. The Python engine and backend-selection tests have passed, including a local build and finalization. R is the preferred runtime, but its execution and cross-backend compatibility still need testing on machines with R installed. Readability measures are optional diagnostics. They do not establish whether a reader understands a text.
+**Current status.** This is version `0.2.0-alpha.2`. The Python engine and backend-selection tests have passed, including a local build and finalization. R is the preferred runtime. The R review engine, installer, release builder and cross-backend compatibility still need testing on machines with R installed. Readability measures are optional diagnostics. They do not establish whether a reader understands a text.
 
 ## Examine and customize the skill
 
-The instructions are part of the distributed skill. Open its installed `plain-language/` folder in any text editor to see how it works.
+The instructions are part of the distributed skill. Open its installed `plain-language/` folder in any text editor to see how it works. If you want to develop the skill, open the RStudio source project and edit the shared files there.
 
 | File or folder | What you can examine or change |
 |---|---|
@@ -94,6 +94,8 @@ The instructions are part of the distributed skill. Open its installed `plain-la
 | `citation/` | Editorial sources, BibTeX records, technical references, and related research. |
 | `docs/` | Documentation index and future user and developer guides. |
 | `tests/` | Software tests and examples for evaluating the skill's editorial behavior. |
+| `R/install_skill.R` and `scripts/install-skill.sh` (source project) | R installation and release functions, with a terminal wrapper for direct installation. |
+| `LICENSE` and `CITATION.cff` | MIT license and preferred software citation. |
 
 Start by reading `SKILL.md` and the editorial rules. The priority order places factual accuracy and preservation of meaning ahead of brevity or a reading-grade target. Preferences for sentence length, headings, active voice, and everyday words are flexible. They should fit the audience and medium.
 
@@ -168,22 +170,51 @@ Expect an explanation of the problem, its likely effect on readers, and possible
 
 ## Get started on your computer
 
-I can provide the two alpha packages for the initial round of testing. On macOS or Linux, extract the appropriate archive into the skill directory for your agent.
+The development project is the single source of the skill. You can maintain it in RStudio and install the same version for Codex, Claude Code, or both. Each agent has a small configuration specific to its skill-discovery mechanism. The editorial rules, computational backends and browser interface are shared.
+
+### Install directly from the source project
+
+Extract the development project into your usual projects folder and open `plain-language.Rproj` in RStudio. Run one of the following installation calls in the R console after loading the installer.
+
+```r
+source("R/install_skill.R")
+install_skill("codex")
+install_skill("claude")
+install_skill(c("claude", "codex"))
+```
+
+You can also run the shell wrapper from the project root in a terminal.
+
+```sh
+sh scripts/install-skill.sh codex
+sh scripts/install-skill.sh claude
+sh scripts/install-skill.sh both
+```
+
+The shell wrapper invokes the same R installer. Both forms default to installing for both agents when called without a selection. Previous installed copies are backed up outside the agents' skill-discovery directories. Start a new agent session after installation and run the installer again whenever you want to update the installed skill from the source project.
+
+### Install from a release archive
+
+On macOS or Linux, extract the appropriate archive into the skill directory for your agent.
 
 | Agent | Package | Installation directory |
 |---|---|---|
 | Codex | `plain-language-0.2.0-alpha.2.zip` | `~/.agents/skills/` |
 | Claude Code | `plain-language-claude-code-0.2.0-alpha.2.zip` | `~/.claude/skills/` |
 
-Each archive contains a top-level `plain-language/` folder. Install both only if you use both agents. Launch a new agent session after installation so it can discover the skill. A local agent, access to the Markdown files, and a browser are needed for the full review workflow.
+Each archive contains a top-level `plain-language/` folder with the skill, license, and citation metadata. If you maintain the source project, use `build_skill()` in R to generate optional release archives for sharing. These archives are written to the project's `dist/` folder by default.
 
-To use R, install the following packages in your R environment.
+### Prepare the review backend
+
+To use R, install the review dependencies in your R environment.
 
 ```r
 install.packages(c("jsonlite", "digest", "stringi", "processx"))
 ```
 
-Python 3.9 or newer provides the fallback using its standard library. Install Git if you want to generate patches.
+The RStudio development project uses `renv` and includes a lockfile. Developers can run `renv::restore()` in the source project to restore its recorded dependencies. The review launcher uses `Rscript --vanilla`, so ensure that the R runtime available to your agent can access the required packages. See the [installation and backend guidance](../README.md#select-the-review-backend).
+
+Python 3.9 or newer provides the fallback using its standard library. Git enables patch generation. The full review workflow requires a local agent with access to the Markdown files and a browser for the HTML interface.
 
 ### Try the bundled demonstration
 
@@ -196,7 +227,15 @@ sh scripts/run-backend.sh review build examples/original.md \
   --patch-path docs/research-platform.md
 ```
 
-Open `demo-review/review.html` in your browser, for example with `open demo-review/review.html` on macOS or `xdg-open demo-review/review.html` on Linux. This generates the four-change demonstration pictured above. Use a fresh output directory if you run the demo again. To recreate the screenshot, open the review at a desktop window size of about 1280 × 1000 pixels and capture the review progress and first proposal. Save it alongside this document as `plain-language-revise.png`.
+Open `demo-review/review.html` in your browser, for example with `open demo-review/review.html` on macOS or `xdg-open demo-review/review.html` on Linux. This generates the four-change demonstration pictured above. Use a fresh output directory if you run the demo again. To recreate the screenshot, open the review at a desktop window size of about 1280 × 1000 pixels and capture the review progress and first proposal. Save it as `assets/plain-language-revise.png` in the source project. This document lives in `docs/`.
+
+## Cite and share Plain Language
+
+I welcome reuse and adaptation under the [MIT License](../LICENSE). If you use the skill for research, teaching, or professional work, please acknowledge its origin by citing it.
+
+> Lares, E. (2026). *Plain Language* (Version 0.2.0-alpha.2) [Computer software].
+
+The [CITATION.cff](../CITATION.cff) file records the preferred citation. The [citation directory](../citation/sources.md) documents the editorial principles and other resources that informed the project. Both host-specific packages include the license and citation files.
 
 ## Join the pilot
 

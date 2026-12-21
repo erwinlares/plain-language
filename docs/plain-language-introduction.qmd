@@ -126,3 +126,178 @@ The instructions are part of the distributed skill. Open the installed `plain-la
 
 | File or folder | What you can examine or change |
 |---|---|
+| `SKILL.md` | Activation, modes, editorial priorities, author approval, and the overall workflow. |
+| `references/principles.md` | The eight plain-language principles. |
+| `references/editorial-rules.md` | Wording, sentences, structure, and preservation of meaning. |
+| `references/genre-guidelines.md` | Adaptation to academic, technical, web, policy, and other writing, including different languages. |
+| `references/accessibility.md` | Guidance on accessible content, presentation, links, and visuals. |
+| `references/assessment-rubric.md` | Criteria for evaluating a document and prioritizing issues. |
+| `references/alternative-wording.md` | Examples of simpler expressions. |
+| `scripts/` and `assets/` | The R and Python implementations, JSON schemas, and HTML interface. |
+| `citation/` | Editorial sources, BibTeX records, technical references, and related research. |
+| `docs/` | Documentation index and future user and developer guides. |
+| `tests/` | Software tests and examples for evaluating the skill's editorial behavior. |
+| `R/install_skill.R` and `scripts/install-skill.sh` (source project) | R installation and release functions, with a terminal wrapper for direct installation. |
+| `LICENSE` and `CITATION.cff` | MIT license and preferred software citation. |
+
+Start by reading `SKILL.md` and the editorial rules. The priority order places factual accuracy and preservation of meaning ahead of brevity or a reading-grade target. Preferences for sentence length, headings, active voice, and everyday words are flexible. They should fit the audience and medium.
+
+You can customize the skill for your discipline, department, or publication. For example, add terminology guidance for your research community, incorporate a campus editorial style guide, or specify how you want links and accessibility recommendations handled. Edit a copy of the Markdown instructions and test the changes on representative documents. Keep your modifications under version control so you can compare their effects and recover earlier versions. For a single review, you can also add instructions directly to your request, such as asking the agent to retain disciplinary terminology and define it at first use.
+
+## Try the five modes
+
+The skill supports five modes. The examples below use Codex syntax. In Claude Code, replace `$plain-language` with `/plain-language`. Open the project containing your documents in the agent, then enter the command in the conversation.
+
+### 1. Write
+
+Ask for a new draft based on your brief, audience, and purpose.
+
+```text
+$plain-language write a short workshop invitation for graduate
+students who are new to research computing. Ask me for missing
+logistical details and draft the invitation in Markdown.
+```
+
+Expect a draft that identifies necessary missing information and matches the intended readers. You can refine it through further conversation.
+
+### 2. Review (revise)
+
+Ask for a developmental edit of an existing document.
+
+```text
+$plain-language review proposal.md
+```
+
+Tell the agent who will read the proposal and what you want them to understand or do. It will propose changes, explain their rationale, and generate an annotated HTML review when the required tools are available. The original is preserved, and you approve the changes individually. `revise` is an alias for `review`.
+
+This Claude Code command selects Python explicitly.
+
+```text
+/plain-language review proposal.md --python
+```
+
+### 3. Assess
+
+Ask for feedback on a document while deciding what to revise yourself.
+
+```text
+$plain-language assess README.md for researchers using this
+software for the first time. Prioritize barriers to getting started.
+```
+
+Expect a qualitative assessment with strengths, specific problems, their locations, and priorities. The agent can include accessibility advice and optional readability diagnostics.
+
+### 4. Compare
+
+Evaluate two versions intended for the same audience.
+
+```text
+$plain-language compare instructions-old.md and instructions-new.md.
+The audience is researchers requesting access to a campus service.
+Which changes improve comprehension or introduce ambiguity?
+```
+
+Expect a reasoned comparison of the versions against the stated purpose and editorial principles, including any changes in meaning or requirements.
+
+### 5. Explain
+
+Explore why an aspect of writing creates difficulty for readers.
+
+```text
+$plain-language explain why the eligibility section in proposal.md
+might be confusing to first-time applicants. Give two examples
+of how I could clarify it.
+```
+
+Expect an explanation of the problem, its likely effect on readers, and possible remedies. This mode can also support learning about plain-language principles.
+
+## Get started on your computer
+
+The development project is the single source of the skill. You can maintain it in RStudio and install the same version for Codex, Claude Code, or both. Each agent has a small configuration specific to its skill-discovery mechanism. The editorial rules, computational backends and browser interface are shared.
+
+```{mermaid}
+%%| label: fig-installation
+%%| fig-cap: "One source project supports direct installation and optional release archives."
+flowchart TD
+    accTitle: Skill installation and distribution
+    accDescr: The RStudio development project supplies common resources to a shared R staging function. The installer can be invoked from RStudio or a terminal and places prepared copies in the relevant Codex or Claude skill directory. The optional build function packages those copies into versioned ZIP archives saved in dist.
+    A["RStudio source project"] --> B["Prepare skill for selected agent"]
+    B --> C["install_skill() via R or shell"]
+    B --> D["build_skill()"]
+    C --> E["~/.agents/skills/plain-language/"]
+    C --> F["~/.claude/skills/plain-language/"]
+    D --> G["dist/ — versioned ZIP archives"]
+```
+
+### Install directly from the source project
+
+I can provide the development project for the initial testing period. Extract it into your usual projects folder and open `plain-language.Rproj` in RStudio. Run the following in the R console. The installer uses base R.
+
+```r
+source("R/install_skill.R")
+
+# Select the agent or agents you use.
+install_skill("codex")
+install_skill("claude")
+install_skill(c("claude", "codex"))
+```
+
+Choose one of these three installation calls. You can also install from the terminal in your project root.
+
+```sh
+sh scripts/install-skill.sh codex
+sh scripts/install-skill.sh claude
+sh scripts/install-skill.sh both
+```
+
+The shell wrapper invokes the same R installer. Running either installer without an agent argument installs both variants. Previous installed copies are backed up outside the skill-discovery directories. After installation, start a new session in your agent and try one of the five modes. When you change the source project, run the installer again to update the agent's copy.
+
+### Install from a release archive
+
+If you prefer to use a packaged release, extract the appropriate ZIP archive into the discovery directory for your agent on macOS or Linux.
+
+| Agent | Package | Installation directory |
+|---|---|---|
+| Codex | `plain-language-0.2.0-alpha.2.zip` | `~/.agents/skills/` |
+| Claude Code | `plain-language-claude-code-0.2.0-alpha.2.zip` | `~/.claude/skills/` |
+
+Each archive contains a top-level `plain-language/` folder with the skill, license, and citation metadata. If you maintain the source project, you can also create versioned ZIP archives for sharing by calling `build_skill()` after sourcing the R installer. These archives are written to the project's `dist/` directory by default. Local development installation works directly from the source project.
+
+### Prepare the review backend
+
+To use R for review generation, install the following packages in your R environment.
+
+```r
+install.packages(c("jsonlite", "digest", "stringi", "processx"))
+```
+
+The RStudio development project uses `renv` and includes a lockfile. Developers can run `renv::restore()` in the source project to restore its recorded dependencies. The review launcher uses `Rscript --vanilla`, so ensure that the R runtime available to your agent can access the required packages. See the [installation and backend guidance](../README.md#select-the-review-backend).
+
+Python 3.9 or newer provides the fallback using its standard library. Git enables patch generation. The full review workflow requires a local agent with access to the Markdown files and a browser for the HTML interface.
+
+### Try the bundled demonstration
+
+You can open the HTML reviewer using the supplied example proposals without invoking an LLM. Run the following commands from within the installed `plain-language/` directory.
+
+```sh
+sh scripts/run-backend.sh review --check-deps
+sh scripts/run-backend.sh review build examples/original.md \
+  examples/proposals.json --out demo-review \
+  --patch-path docs/research-platform.md
+```
+
+Open `demo-review/review.html` in your browser, for example with `open demo-review/review.html` on macOS or `xdg-open demo-review/review.html` on Linux. This generates the four-change demonstration pictured above. Use a fresh output directory if you run the demo again. To recreate the screenshot, open the review at a desktop window size of about 1280 × 1000 pixels and capture the review progress and first proposal. Save it as `assets/plain-language-revise.png` in the source project. This document lives in `docs/`.
+
+## Cite and share Plain Language
+
+I welcome reuse and adaptation under the [MIT License](../LICENSE). If you use the skill for research, teaching, or professional work, please acknowledge its origin by citing it.
+
+> Lares, E. (2026). *Plain Language* (Version 0.2.0-alpha.2) [Computer software].
+
+The [CITATION.cff](../CITATION.cff) file records the preferred citation. The [citation directory](../citation/sources.md) documents the editorial principles and other resources that informed the project. Both host-specific packages include the license and citation files.
+
+## Join the pilot
+
+I would welcome feedback from researchers, instructors, technical staff, and campus communicators. Try the skill on a document you would normally ask a colleague to review. Which suggestions did you accept? Did the explanations help you make decisions? Did the review preserve the technical meaning and your voice? What would make it more useful in your work?
+
+I would also like to test the R backend with colleagues who use R regularly and explore how the skill behaves across different AI agents and models. The aim is to build a reusable resource whose editorial principles are visible, whose computational behavior can be tested, and whose final decisions belong to the author.

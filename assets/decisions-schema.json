@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Plain Language author decisions v1",
+  "type": "object",
+  "required": ["schema_version", "review_id", "source_sha256", "decisions"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "review_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "source_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "decisions": {"type": "array", "items": {"type": "object", "required": ["id", "status"], "properties": {"id": {"type": "string", "minLength": 1}, "status": {"enum": ["pending", "accepted", "rejected", "deferred"]}, "replacement": {"type": "string"}, "comment": {"type": "string"}}, "if": {"required": ["replacement"]}, "then": {"properties": {"status": {"const": "accepted"}}}}}
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Plain Language review bundle v1",
+  "type": "object",
+  "required": ["schema_version", "source_path", "source", "source_sha256", "review_id", "context", "advisories", "changes"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "source_path": {"type": "string", "minLength": 1},
+    "source": {"type": "string"},
+    "source_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "review_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "context": {"type": "object", "required": ["audience", "purpose", "genre", "language"], "properties": {"audience": {"type": "string", "minLength": 1}, "purpose": {"type": "string", "minLength": 1}, "genre": {"type": "string", "minLength": 1}, "language": {"type": "string", "minLength": 1}}},
+    "advisories": {"type": "array", "items": {"type": "object", "required": ["location", "impact", "action", "verification"], "properties": {"location": {"type": "string"}, "impact": {"type": "string"}, "action": {"type": "string"}, "verification": {"type": "string"}}}},
+    "changes": {"type": "array", "items": {"type": "object", "required": ["id", "start", "end", "original", "suggested", "rationale", "category", "severity"], "properties": {"id": {"type": "string", "minLength": 1}, "start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 0}, "original": {"type": "string"}, "suggested": {"type": "string"}, "rationale": {"type": "string", "minLength": 1}, "category": {"enum": ["audience-alignment", "semantic-fidelity", "relevance", "linguistic-clarity", "terminological-consistency", "discourse-coherence", "information-architecture", "actionability", "accessibility", "factual-accuracy", "authorial-voice"]}, "severity": {"enum": ["critical", "major", "minor"]}}}}
+  }
+}

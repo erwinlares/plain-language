@@ -1,0 +1,118 @@
+# Plain Language development project
+
+This RStudio project is the source of both the Codex and Claude Code distributions. It starts from the `0.2.0-alpha.2` skill, with the campus introduction in `docs/` and R-based development installation and distribution functions in `R/install_skill.R`. All existing R and Python implementations, schemas, editorial instructions, and tests come from that release.
+
+## Open the project
+
+1. Extract the project archive into your usual projects directory.
+2. Open `plain-language.Rproj` in RStudio. The project directory becomes your working directory.
+3. Read [SKILL.md](SKILL.md) and [README.md](README.md) to understand the skill and its installation. The [documentation index](docs/README.md) includes the draft introduction for colleagues, and [citation/sources.md](citation/sources.md) records its sources.
+
+The project uses ordinary R scripts. You can open and edit them in RStudio and run the commands below in the RStudio Terminal. The RStudio project is for development. The skill distributions run through their respective agents.
+
+## Set up local development
+
+In the RStudio R console, install the dependencies if needed.
+
+```r
+install.packages(c("jsonlite", "digest", "stringi", "processx"))
+```
+
+The installer and release builder use R. Direct installation requires only base R. ZIP distribution also requires the operating system's `zip` command. Python 3.9 or newer is used for the fallback backend and existing automated tests, with no third-party Python packages needed for those operations. Git provides patches and version history. The optional browser smoke test also requires Playwright and Chromium.
+
+If you use `renv`, create and maintain your lockfile after validating the R package versions on your machine. The current backend launcher invokes R with `--vanilla`, so it skips automatic `.Rprofile` activation of renv. For CLI tests, make the required packages visible to `Rscript --vanilla` (for example, through the external `R_LIBS` environment variable pointing to your project library). Verify this with the R preflight below. No lockfile is supplied because the R package versions have yet to be validated together in this release.
+
+## Test both backends
+
+In RStudio's Terminal, from the project root, run these preflight checks.
+
+```sh
+sh scripts/run-backend.sh --r review --check-deps
+sh scripts/run-backend.sh --r readability --check-deps
+sh scripts/run-backend.sh --python review --check-deps
+```
+
+With R and its packages available, the default command selects R. It reports the runtime used. If R fails preflight, the default command selects Python.
+
+```sh
+sh scripts/run-backend.sh review build examples/original.md \
+  examples/proposals.json --out demo-review \
+  --patch-path docs/research-platform.md
+```
+
+Open `demo-review/review.html` in a browser. On macOS, run `open demo-review/review.html`. To test the alternative backend, use an explicit flag and a different output directory.
+
+```sh
+sh scripts/run-backend.sh --python review build examples/original.md \
+  examples/proposals.json --out demo-review-python \
+  --patch-path docs/research-platform.md
+```
+
+Run the automated tests with the following commands.
+
+```sh
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 tests/test_r_compat.py
+```
+
+The second command specifically requires a functioning R runtime and its dependencies. See [R-PORT-STATUS.md](R-PORT-STATUS.md) and [references/r-backend.md](references/r-backend.md) for the alpha validation status and optional browser tests.
+
+## Install directly from the project
+
+Open `plain-language.Rproj`, then run these commands in the RStudio R console. Source the functions once per session.
+
+```r
+source("R/install_skill.R")
+
+install_skill("codex")
+install_skill("claude")
+install_skill(c("claude", "codex"))
+```
+
+Choose the invocation that matches your intended installation. Calling `install_skill()` with no argument selects both Codex and Claude Code. The `llm` argument identifies the agent host. The project defaults to the current working directory. You can supply a different source project and a temporary home directory using `project` and `home`, for example when testing.
+
+The function installs a copy of the shared skill directly at the appropriate path.
+
+| Agent | Destination |
+|---|---|
+| `codex` | `~/.agents/skills/plain-language/` |
+| `claude` | `~/.claude/skills/plain-language/` |
+
+If a previous version exists, the installer moves it to a uniquely named backup in `~/.agents/skill-backups/` or `~/.claude/skill-backups/` before publishing the staged replacement. The paths of the installation and backup are printed. These backups are outside the agents' skill discovery folders. The function returns the installed paths invisibly. Start a new agent session to discover the installed skill.
+
+Test on a project document with `$plain-language review proposal.md` in Codex or `/plain-language review proposal.md` in Claude Code. R remains the default backend. Use `--r` or `--python` to select a backend explicitly.
+
+### Install new host support
+
+The `.skill_hosts()` function in `R/install_skill.R` defines the supported agents, install locations, archive names, and host-specific configuration choices. Add a host entry and any necessary staging behavior when extending support to another Agent Skills client. Both `install_skill()` and `build_skill()` use that same configuration. Keep `SKILL.md` in portable form and use `agents/openai.yaml` for Codex. The installer adds the Claude Code manual-activation setting to the staged copy of `SKILL.md` and omits `agents/` for Claude Code.
+
+## Build optional ZIP distributions
+
+ZIP files are useful for handing a named release to colleagues. Install locally with `install_skill()` directly. To produce distributable archives, run the following in the R console after sourcing `R/install_skill.R`.
+
+```r
+build_skill(c("claude", "codex"))
+```
+
+The `output_dir` argument defaults to `file.path(project, "dist")`. The builder creates `dist/` automatically when you run it. You can choose another destination with `output_dir = "releases"` or an absolute path. For the current source version, the output files are:
+
+- `dist/plain-language-0.2.0-alpha.2.zip`
+- `dist/plain-language-claude-code-0.2.0-alpha.2.zip`
+
+Both archives contain a top-level `plain-language/` directory with the same resources and the appropriate host-specific settings. The direct installer and archive builder share the staging implementation. The payload contains the canonical skill files from `agents/`, `assets/`, `citation/`, `docs/`, `examples/`, `references/`, `scripts/`, and the runtime tests in `tests/`. The source-project R installer, RStudio settings, development tests, Git metadata, caches and generated releases stay in the development repository. `utils::zip()` uses the system's zip command to create archives.
+
+Update the quoted `metadata.version` in `SKILL.md` when preparing a new release, and update the version references in documentation. The builder derives archive names from that metadata. Generated archives can be rebuilt in the same output directory. The earlier alpha.2 release archives remain available separately. The current development snapshot includes the campus introduction and the new R-based development workflow.
+
+## Test installation and distribution
+
+Run the following in the RStudio Terminal, from the source project root.
+
+```sh
+Rscript --vanilla tests/development/test_install_skill.R
+```
+
+This exercises host selection, direct installation into a temporary home directory, configuration differences, preservation of the original installation during an update, equality of distributed source files, and archive generation when the zip command is available. Your real installed skills are outside the test directory. The installation and packaging tests are prepared for execution on a machine with R. R execution remains pending in the environment where this development snapshot was prepared.
+
+## Version control
+
+The project includes a `.gitignore` for RStudio session files, caches, and generated outputs. To initialize your own local repository, run `git init` in the project root, then add and commit the project contents. A version tag such as `v0.2.0-alpha.2` identifies a particular source snapshot. Keep your distributed release archives alongside the corresponding tags if you want an exact archive of previous releases.

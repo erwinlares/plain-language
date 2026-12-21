@@ -1,0 +1,6 @@
+interface:
+  display_name: "Plain language"
+  short_description: "Author-controlled plain-language editorial review"
+  default_prompt: "$plain-language review proposal.md"
+policy:
+  allow_implicit_invocation: false

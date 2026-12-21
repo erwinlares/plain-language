@@ -1,0 +1,21 @@
+# RStudio and R session files
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Python caches and local development environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# OS metadata
+.DS_Store
+
+# Generated distributions and local demo output
+/dist/
+/demo-review*/
+.Rproj.user
+.httr-oauth
+.quarto

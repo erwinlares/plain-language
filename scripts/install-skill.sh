@@ -8,7 +8,8 @@ Usage: sh scripts/install-skill.sh [claude | codex | both]
        sh scripts/install-skill.sh claude codex
 
 Installs the selected skill from this project using the R installer.
-The default is to install for both agents.
+The default installs Claude Code and Codex.
+For Microsoft 365 Copilot Chat, run build_skill("m365") in R and upload the ZIP.
 USAGE
 }
 
@@ -33,6 +34,10 @@ fi
 for target in "$@"; do
     case "$target" in
         claude|codex) ;;
+        m365)
+            printf '%s\n' 'Microsoft 365 Copilot Chat requires a ZIP upload. Run build_skill("m365") in R.' >&2
+            exit 2
+            ;;
         *)
             printf 'Unknown agent: %s\n' "$target" >&2
             usage >&2

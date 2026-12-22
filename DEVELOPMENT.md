@@ -1,6 +1,6 @@
 # Plain Language development project
 
-This RStudio project is the source of both the Codex and Claude Code distributions. It starts from the `0.2.0-alpha.2` skill, with the campus introduction in `docs/` and R-based development installation and distribution functions in `R/install_skill.R`. All existing R and Python implementations, schemas, editorial instructions, and tests come from that release.
+This RStudio project is the source of the Codex, Claude Code, and Microsoft 365 Copilot Chat distributions. It starts from the `0.2.0-alpha.2` skill, with the campus introduction in `docs/` and R-based development installation and distribution functions in `R/install_skill.R`. All existing R and Python implementations, schemas, editorial instructions, and tests come from that release.
 
 ## Open the project
 
@@ -117,6 +117,19 @@ Both archives contain a top-level `plain-language/` directory with the same reso
 
 Update the quoted `metadata.version` in `SKILL.md`, the version and release date in `CITATION.cff`, and the version references in documentation when preparing a new release. The builder derives archive names from that metadata. Generated archives can be rebuilt in the same output directory. The earlier alpha.2 release archives remain available separately. The current development snapshot includes the campus introduction and the new R-based development workflow.
 
+## Build the Microsoft 365 Copilot Chat upload package
+
+Microsoft 365 Copilot Chat uses a ZIP upload instead of a local skills directory. Run the R builder from the source project.
+
+```r
+source("R/install_skill.R")
+build_skill("m365")
+```
+
+The `m365` host configuration generates `dist/plain-language-m365-copilot-0.2.0-alpha.2.zip` with `SKILL.md` at its root. The `.m365_files()` helper selects the supported editorial resources, Python scripts, review template and schemas. `.prepare_m365_skill()` adapts the canonical skill's staged invocation and runtime sections and the staged review-protocol commands for the cloud host. The core editorial instructions and Python implementation are reused. The original `LICENSE` and `CITATION.cff` bytes are copied as `LICENSE.txt` and `CITATION.txt` to meet the documented supported file types.
+
+`install_skill("m365")` reports the upload workflow. Use [Copilot Chat setup](docs/copilot.md) to upload and test the resulting archive. The cloud runtime uses Python when script execution is available. Test file attachment, Python execution, HTML delivery and author-controlled finalization in an eligible Microsoft 365 tenant before claiming end-to-end compatibility.
+
 ## Test installation and distribution
 
 Run the following in the RStudio Terminal, from the source project root.
@@ -125,7 +138,7 @@ Run the following in the RStudio Terminal, from the source project root.
 Rscript --vanilla tests/development/test_install_skill.R
 ```
 
-This exercises host selection, direct installation into a temporary home directory, configuration differences, preservation of the original installation during an update, equality of distributed source files, preservation of the license and citation files, exclusion of the development-only shell installer, and archive generation when the zip command is available. Your real installed skills are outside the test directory. The installation and packaging tests are prepared for execution on a machine with R. R execution remains pending in the environment where this development snapshot was prepared.
+This exercises host selection, direct installation into a temporary home directory, configuration differences, preservation of the original installation during an update, equality of distributed source files, preservation of the license and citation files, exclusion of the development-only shell installer, and archive generation when the zip command is available. The Microsoft 365 checks verify root-level packaging, supported file types and attribution files. Your real installed skills are outside the test directory. The installation and packaging tests are prepared for execution on a machine with R. R execution remains pending in the environment where this development snapshot was prepared. A test Microsoft 365 upload archive was assembled from the same manifest and staging instructions, and its packaged Python workflow passed a local review build, validation, selective finalization and readability test without Git.
 
 ## Version control
 

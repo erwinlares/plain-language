@@ -18,8 +18,9 @@ run_installer_tests <- function() {
 
   # Invalid names fail before touching either host directory.
   invalid <- try(install_skill("unknown", project, home), silent = TRUE)
-  stopifnot(inherits(invalid, "try-error"), !dir.exists(file.path(home, ".agents")),
-            !dir.exists(file.path(home, ".claude")))
+  cloud_install <- try(install_skill(c("codex", "m365"), project, home), silent = TRUE)
+  stopifnot(inherits(invalid, "try-error"), inherits(cloud_install, "try-error"),
+            !dir.exists(file.path(home, ".agents")), !dir.exists(file.path(home, ".claude")))
 
   codex <- install_skill("codex", project, home)
   stopifnot(dir.exists(codex[["codex"]]), !dir.exists(file.path(home, ".claude")),
@@ -71,6 +72,30 @@ run_installer_tests <- function() {
     }
     first <- tools::md5sum(archives)
     stopifnot(identical(first, tools::md5sum(build_skill(c("claude", "codex"), project, output_dir))))
+
+    # The cloud upload has SKILL.md at its root and supported file extensions.
+    cloud <- build_skill("m365", project, output_dir)[["m365"]]
+    entries <- utils::unzip(cloud, list = TRUE)$Name
+    stopifnot(all(c("SKILL.md", "LICENSE.txt", "CITATION.txt", "scripts/review.py",
+                    "scripts/readability.py", "assets/reviewer.html",
+                    "references/m365-copilot.md") %in% entries),
+              !any(startsWith(entries, "plain-language/")),
+              all(tools::file_ext(entries) %in% c("md", "txt", "py", "json", "html")))
+    cloud_dir <- file.path(sandbox, "unpacked-m365")
+    dir.create(cloud_dir)
+    utils::unzip(cloud, exdir = cloud_dir)
+    stopifnot(identical(unname(tools::md5sum(file.path(project, attribution_files))),
+                        unname(tools::md5sum(file.path(cloud_dir, c("LICENSE.txt", "CITATION.txt"))))),
+              identical(unname(tools::md5sum(file.path(project, "scripts/review.py"))),
+                        unname(tools::md5sum(file.path(cloud_dir, "scripts/review.py")))))
+    cloud_skill <- readLines(file.path(cloud_dir, "SKILL.md"), warn = FALSE)
+    stopifnot(any(grepl("Microsoft 365 Copilot Chat upload variant", cloud_skill, fixed = TRUE)),
+              !any(grepl("scripts/review.R", cloud_skill, fixed = TRUE)))
+    protocol <- readLines(file.path(cloud_dir, "references/review-protocol.md"), warn = FALSE)
+    stopifnot(any(grepl("python3 scripts/review.py build", protocol, fixed = TRUE)),
+              !any(grepl("sh scripts/run-backend.sh", protocol, fixed = TRUE)))
+    cloud_digest <- tools::md5sum(cloud)
+    stopifnot(identical(cloud_digest, tools::md5sum(build_skill("m365", project, output_dir)[["m365"]])))
   } else {
     message("ZIP checks skipped because zip is unavailable.")
   }

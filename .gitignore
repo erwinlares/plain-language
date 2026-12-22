@@ -19,3 +19,7 @@ __pycache__/
 .Rproj.user
 .httr-oauth
 .quarto
+
+# Rendered html
+*.html
+docs/*.html

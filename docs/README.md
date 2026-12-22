@@ -6,7 +6,6 @@ This directory contains the skill's user and developer documentation.
 - [Introduction for campus colleagues (Markdown)](plain-language-introduction.md)
 - [Rendered introduction (HTML)](plain-language-introduction.html)
 - [Installation, invocation, and examples](../README.md)
-- [Microsoft 365 Copilot Chat setup](copilot.md)
 - [Editorial instructions](../SKILL.md)
 - [Backend selection and compatibility](../references/r-backend.md)
 - [Review exchange protocol](../references/review-protocol.md)

@@ -26,7 +26,7 @@ Plain language helps readers find, understand, and use the information they need
 
 The skill draws on the *PRISM Readability Toolkit*, the Centers for Medicare & Medicaid Services' *Guidelines for effective writing*, and a plain-language tips handout. These informed eight editorial principles, including attention to the audience, preservation of meaning, relevance, linguistic clarity, consistent terminology, information organization, actionability, and accessibility. [PRISM toolkit](https://www.kpwashingtonresearch.org/index.php/about-us/capabilities/research-communications/prism) · [CMS guidelines](https://www.cms.gov/training-education/learn/find-tools-to-help-you-help-others/guidelines-for-effective-writing)
 
-An Agent Skill is a folder of instructions, reference materials, and optional scripts that an AI agent can load when asked to perform a task. Plain Language uses the open Agent Skills format and is packaged for Codex, Claude Code, and Microsoft 365 Copilot Chat. Its editorial instructions are written in Markdown, so they are available for anyone using the skill to read and adapt. [Agent Skills standard](https://agentskills.io/specification)
+An Agent Skill is a folder of instructions, reference materials, and optional scripts that an AI agent can load when asked to perform a task. Plain Language uses the open Agent Skills format and is packaged for Codex and Claude Code. Its editorial instructions are written in Markdown, so they are available for anyone using the skill to read and adapt. [Agent Skills standard](https://agentskills.io/specification)
 
 ## How does it fit among existing tools?
 
@@ -92,11 +92,11 @@ For example, the review might suggest changing “Researchers are required to su
 
 I wanted to reserve the LLM for work that benefits from language interpretation and editorial judgment. Conventional software handles file operations, validation, text assembly, highlighting, and comparison. Given the same valid proposals, source, and decisions, these operations follow explicit computational rules.
 
-For local agents, R is the default backend. The launcher `scripts/run-backend.sh` checks for R and the required R packages before starting an operation. When R fails this dependency check, it selects Python if available. Both use the same review format.
+R is the default backend. The launcher `scripts/run-backend.sh` checks for R and the required R packages before starting an operation. When R fails this dependency check, it selects Python if available. Both use the same review format.
 
 ```{mermaid}
 %%| label: fig-backend-selection
-%%| fig-cap: "Backend selection for a local review invoked without an explicit backend flag."
+%%| fig-cap: "Backend selection for a review invoked without an explicit backend flag."
 flowchart TD
     accTitle: R-first backend selection
     accDescr: A review starts with an R dependency check. If that passes, R processes the review. If the check fails, the launcher checks for Python and uses it if available. If neither backend is available, the agent may provide a textual review.
@@ -111,8 +111,6 @@ flowchart TD
 
 Use `--r` or `--python` to select a specific backend. Explicit selection requires the chosen runtime. The launcher reports operation errors so the author can address them before retrying.
 
-For Microsoft 365 Copilot Chat, the upload variant uses the bundled Python scripts in the managed sandbox when execution is available. It works with the files supplied to the conversation and can produce the same review artifacts when the host permits file delivery. Git patches require an available Git executable. If script execution or artifact delivery is unavailable, the agent presents the changes and their reasons in text for author approval.
-
 The two implementations use the same review and decision JSON schemas and the same HTML template. Functions such as `make_review()`, `validate_review()` (or `validate()` in Python), `assemble()`, and `git_patch()` handle the mechanics of review. The optional `readability.R` and `readability.py` scripts estimate English readability and text statistics.
 
 This design reduces the amount of mechanical work assigned to the LLM and may reduce token use. The model still reads the source and uses tokens to reason about editorial changes. Its suggestions can vary between runs, even when the source stays the same. A fixed set of proposals and decisions can be processed repeatedly without additional model calls.
@@ -120,7 +118,7 @@ This design reduces the amount of mechanical work assigned to the LLM and may re
 The local reviewer and computational scripts do not call an external AI service. The choice of AI agent and model determines where the editorial processing occurs, so use an appropriate campus-approved environment for the material being reviewed.
 
 ::: {.callout-note title="Alpha validation status"}
-The current skill is version `0.2.0-alpha.2`. All 17 executable Python regression and backend-selection tests passed, including building and finalizing a review. The packaged Microsoft 365 Python workflow was also tested locally with Git unavailable. The R review engine, R installer, release builder and cross-backend compatibility still need runtime testing on machines with R installed. Live Microsoft 365 upload, skill invocation and sandbox artifact delivery remain pending. Readability scores provide optional diagnostics about the text. Reader testing is needed to assess actual comprehension.
+The current skill is version `0.2.0-alpha.2`. All 17 executable Python regression and backend-selection tests passed, including building and finalizing a review. The R review engine, R installer, release builder and cross-backend compatibility still need runtime testing on machines with R installed. Readability scores provide optional diagnostics about the text. Reader testing is needed to assess actual comprehension.
 :::
 
 ## Examine and customize the skill
@@ -149,7 +147,7 @@ You can customize the skill for your discipline, department, or publication. For
 
 ## Try the five modes
 
-The skill supports five modes. The examples below use Codex syntax. In Claude Code, replace `$plain-language` with `/plain-language`. Open the project containing your documents in the local agent, then enter the command in the conversation. In Microsoft 365 Copilot Chat, select the installed skill, attach or paste the document, and ask for the corresponding mode using ordinary language.
+The skill supports five modes. The examples below use Codex syntax. In Claude Code, replace `$plain-language` with `/plain-language`. Open the project containing your documents in the agent, then enter the command in the conversation.
 
 ### 1. Write
 
@@ -216,22 +214,20 @@ Expect an explanation of the problem, its likely effect on readers, and possible
 
 ## Get started on your computer
 
-The development project is the single source of the skill. You can maintain it in RStudio and install local copies for Codex or Claude Code, or build an upload package for Microsoft 365 Copilot Chat. The editorial rules, review protocol and browser interface are shared. Each host has its own installation and runtime arrangement.
+The development project is the single source of the skill. You can maintain it in RStudio and install the same version for Codex, Claude Code, or both. Each agent has a small configuration specific to its skill-discovery mechanism. The editorial rules, computational backends and browser interface are shared.
 
 ```{mermaid}
 %%| label: fig-installation
-%%| fig-cap: "One source project supports local installation and Microsoft 365 Copilot uploads."
+%%| fig-cap: "One source project supports direct installation and optional release archives."
 flowchart TD
     accTitle: Skill installation and distribution
-    accDescr: The RStudio development project supplies common resources to the R installation and build functions. Local installation places prepared copies in the relevant Codex or Claude skill directory. The build function creates local release ZIPs or a Microsoft 365 Copilot Chat upload ZIP in dist.
+    accDescr: The RStudio development project supplies common resources to a shared R staging function. The installer can be invoked from RStudio or a terminal and places prepared copies in the relevant Codex or Claude skill directory. The optional build function packages those copies into versioned ZIP archives saved in dist.
     A["RStudio source project"] --> B["Prepare skill for selected agent"]
     B --> C["install_skill() via R or shell"]
     B --> D["build_skill()"]
     C --> E["~/.agents/skills/plain-language/"]
     C --> F["~/.claude/skills/plain-language/"]
-    D --> G["Local release ZIPs"]
-    D --> H["Microsoft 365 upload ZIP"]
-    H --> I["Copilot Chat skill upload"]
+    D --> G["dist/ — versioned ZIP archives"]
 ```
 
 ### Install directly from the source project
@@ -257,7 +253,7 @@ sh scripts/install-skill.sh both
 
 The shell wrapper invokes the same R installer. Running either installer without an agent argument installs both variants. Previous installed copies are backed up outside the skill-discovery directories. After installation, start a new session in your agent and try one of the five modes. When you change the source project, run the installer again to update the agent's copy.
 
-### Install a local release archive
+### Install from a release archive
 
 If you prefer to use a packaged release, extract the appropriate ZIP archive into the discovery directory for your agent on macOS or Linux.
 
@@ -267,19 +263,6 @@ If you prefer to use a packaged release, extract the appropriate ZIP archive int
 | Claude Code | `plain-language-claude-code-0.2.0-alpha.2.zip` | `~/.claude/skills/` |
 
 Each archive contains a top-level `plain-language/` folder with the skill, license, and citation metadata. If you maintain the source project, you can also create versioned ZIP archives for sharing by calling `build_skill()` after sourcing the R installer. These archives are written to the project's `dist/` directory by default. Local development installation works directly from the source project.
-
-### Install in Microsoft 365 Copilot Chat
-
-From the RStudio source project, build the upload variant for Microsoft 365 Copilot Chat.
-
-```r
-source("R/install_skill.R")
-build_skill("m365")
-```
-
-Upload the resulting `dist/plain-language-m365-copilot-0.2.0-alpha.2.zip` in the Copilot skill upload interface. The ZIP contains `SKILL.md` at its root, the shared editorial references, Python backend, HTML review template and JSON schemas. Personal skill uploads require an eligible Microsoft Copilot (Premium) account.
-
-Select the installed Plain Language skill explicitly, turn off automatic invocation in its settings, and attach or paste the document. Ask for a mode, such as “Review the attached proposal for researchers unfamiliar with the service.” See the [Microsoft 365 Copilot Chat setup guide](copilot.md) for the upload procedure, download options and validation status.
 
 ### Prepare the review backend
 
@@ -291,7 +274,7 @@ install.packages(c("jsonlite", "digest", "stringi", "processx"))
 
 The RStudio development project uses `renv` and includes a lockfile. Developers can run `renv::restore()` in the source project to restore its recorded dependencies. The review launcher uses `Rscript --vanilla`, so ensure that the R runtime available to your agent can access the required packages. See the [installation and backend guidance](../README.md#select-the-review-backend).
 
-Python 3.9 or newer provides the fallback using its standard library. Git enables patch generation. The local review workflow requires an agent with access to the Markdown files and a browser for the HTML interface. The Microsoft 365 upload variant uses Python when the cloud sandbox permits execution.
+Python 3.9 or newer provides the fallback using its standard library. Git enables patch generation. The full review workflow requires a local agent with access to the Markdown files and a browser for the HTML interface.
 
 ### Try the bundled demonstration
 
@@ -312,7 +295,7 @@ I welcome reuse and adaptation under the [MIT License](../LICENSE). If you use t
 
 > Lares, E. (2026). *Plain Language* (Version 0.2.0-alpha.2) [Computer software].
 
-The [CITATION.cff](../CITATION.cff) file records the preferred citation. The [citation directory](../citation/sources.md) documents the editorial principles and other resources that informed the project. Each distribution includes the license and citation files. The Microsoft 365 upload uses `.txt` versions to meet the supported file formats.
+The [CITATION.cff](../CITATION.cff) file records the preferred citation. The [citation directory](../citation/sources.md) documents the editorial principles and other resources that informed the project. Both host-specific packages include the license and citation files.
 
 ## Join the pilot
 

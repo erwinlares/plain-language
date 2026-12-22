@@ -72,25 +72,11 @@ The release builder uses the system's `zip` command and writes archives to `dist
 |---|---|
 | Claude.ai | Where custom Skills are available, upload the canonical ZIP through the Skills interface and explicitly ask to use Plain Language. |
 | ChatGPT | Where native Skills are available, use the Skills upload interface. Otherwise provide `SKILL.md` and the relevant Markdown references as context and explicitly request the workflow. |
-| Microsoft 365 Copilot Chat | Build and upload the Microsoft 365 skill package. Select the installed skill explicitly. See [Copilot Chat setup](docs/copilot.md). |
 | Other agents | Use the host's Agent Skills installation mechanism or provide the editorial instructions and relevant references as context. |
 
 Host capabilities and access vary. See [technical references](citation/sources.md) for the vendor documentation. The full local HTML workflow requires an agent capable of reading and writing files and running the bundled scripts. Native installation and invocation across hosts have yet to be validated in this alpha release.
 
 Plain Language requires an explicit request to activate. The Codex installation includes `agents/openai.yaml`, which requests manual invocation. The Claude Code variant adds `disable-model-invocation: true` to its copy of `SKILL.md`. Both use the same editorial instructions and scripts.
-
-### Microsoft 365 Copilot Chat
-
-From the RStudio source project, generate the upload-specific package.
-
-```r
-source("R/install_skill.R")
-build_skill("m365")
-```
-
-The builder creates `dist/plain-language-m365-copilot-0.2.0-alpha.2.zip` with `SKILL.md` at the archive root. Upload this ZIP in Microsoft 365 Copilot Chat through the skill upload interface, where available. Select the installed skill and attach or paste the source document. Turn off its automatic invocation in Copilot's settings.
-
-The Microsoft 365 package uses the shared editorial framework, review protocol and bundled Python engine. It targets a managed sandbox, with optional HTML artifact delivery and actual Git patches when those capabilities are available. See [Copilot Chat setup and limitations](docs/copilot.md) for the upload procedure and [cloud execution](references/m365-copilot.md) for the review workflow. The R-first local installation workflow applies to Codex and Claude Code.
 
 ## Review a document
 
@@ -208,7 +194,7 @@ From the development project, run the R installation and archive-generation test
 Rscript --vanilla tests/development/test_install_skill.R
 ```
 
-These tests use a temporary home and check both host variants, previous-installation backups, preservation of the license and citation files in installations and ZIP archives, and exclusion of the development-only shell installer. The shell wrapper has passed 11 argument-handling checks with a simulated Rscript. All 17 executable Python and backend-selection tests have passed. The packaged Microsoft 365 Python workflow also passed a local build, validation, selective finalization and readability test with Git unavailable. Live Copilot Chat upload and execution, the R review engine, R installer, release builder and cross-backend interoperability need runtime validation. See [R-PORT-STATUS.md](R-PORT-STATUS.md) for the review-backend validation status.
+These tests use a temporary home and check both host variants, previous-installation backups, preservation of the license and citation files in installations and ZIP archives, and exclusion of the development-only shell installer. The shell wrapper has passed 11 argument-handling checks with a simulated Rscript. All 17 executable Python and backend-selection tests have passed. The R review engine, R installer, release builder and cross-backend interoperability need runtime validation. See [R-PORT-STATUS.md](R-PORT-STATUS.md) for the review-backend validation status.
 
 ## Cite this project
 
